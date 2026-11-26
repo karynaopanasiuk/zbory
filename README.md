@@ -14,7 +14,7 @@ Live: https://zbory.pages.dev
 
 ## Files
 
-- `onboarding.html` — the whole prototype in one file (HTML, CSS and JavaScript)
+- `zbory-design.html` — the whole prototype in one file (HTML, CSS and JavaScript)
 - `fonts/` — Suisse Intl font files used by the page
 
 ## Deploy
@@ -22,6 +22,6 @@ Live: https://zbory.pages.dev
 The site runs on Cloudflare Pages:
 
 ```bash
-mkdir -p dist && cp onboarding.html dist/index.html && cp -r fonts dist/
+mkdir -p dist && cp zbory-design.html dist/index.html && cp -r fonts dist/
 npx wrangler@4.40.0 pages deploy dist --project-name zbory --branch main
 ```
