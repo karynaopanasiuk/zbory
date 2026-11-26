@@ -1415,6 +1415,7 @@ function sfx(name){
     if (name === 'next') { tone(660, 0, 0.12, 0.06); tone(990, 0.07, 0.16, 0.05); }
     if (name === 'back') { tone(880, 0, 0.1, 0.05); tone(620, 0.06, 0.14, 0.04); }
     if (name === 'create'){ tone(880, 0, 0.34, 0.06); tone(1760, 0, 0.18, 0.015); }
+    if (name === 'share'){ tone(620, 0, 0.16, 0.05, 'sine', 1240); tone(1480, 0.1, 0.14, 0.03); }
     if (name === 'saved'){ tone(1046, 0, 0.12, 0.05); tone(1568, 0.08, 0.22, 0.045); }
     if (name === 'done') { [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.09, 0.42, 0.055)); }
   }).catch(() => {});
@@ -1425,6 +1426,8 @@ function sfxFor(act, val){
   if (act === 'next') return sfx(s.step === 3 ? 'create' : 'next');
   if (act === 'back') return sfx('back');
   if (act === 'save') return sfx('saved');
+  if (act === 'share') return sfx('share');
+  if (act === 'goto') return sfx('back');
   if (act === 'lcheck'){
     const x = s.list[val]; if (!x) return;
     const willAll = !x.done && s.list.filter(y => !y.done).length === 1;
