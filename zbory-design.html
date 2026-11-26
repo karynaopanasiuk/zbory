@@ -609,17 +609,6 @@ const STAGES = [
 ];
 const idx = id => STAGES.findIndex(s => s.id === id);
 
-function defaultNeeds(stage){
-  const i = idx(stage);
-  return {
-    diapers: i <= 2 ? 'day' : i === 3 ? 'night' : 'no',
-    feeding: i === 0 ? 'formula' : 'solids',
-    sleep: i <= 2 ? ['cot','toy'] : ['toy'],
-    move: i <= 2 ? ['stroller','carseat'] : i === 3 ? ['stroller','booster'] : [],
-    health: [], sleepNone: false,
-    custom: {diapers:[], feeding:[], sleep:[], move:[], health:[]}
-  };
-}
 /* one-shot motion flags: which element should animate on the next render */
 const fx = {row:'', all:false, open:-1, cal:false};
 let uid = 1;
@@ -635,8 +624,14 @@ const NEEDS = [
   {id:'allergy', label:'Allergy', items:['Antihistamine','Adrenaline pen','Allergy card']},
   {id:'sight', label:'Glasses or lenses', items:['Glasses','Contact lenses','Lens solution']},
   {id:'device', label:'Sleep device', items:['CPAP machine','Spare mask','Extension cord']},
-  {id:'diet', label:'Special diet', items:['Own snacks','Diet card in the local language']}
+  {id:'diet', label:'Special diet', items:['Own snacks','Diet card in the local language']},
+  {id:'period', label:'Period products', g:'woman', items:['Pads or tampons','Painkillers','Period underwear']},
+  {id:'pregnancy', label:'Pregnancy', g:'woman', items:['Prenatal vitamins','Pregnancy pillow','Compression socks','Pregnancy medical card']},
+  {id:'pump', label:'Breast pump', g:'woman', items:['Breast pump','Milk storage bags','Cooler bag']},
+  {id:'beard', label:'Beard care', g:'man', items:['Beard trimmer','Beard oil']}
 ];
+/* presets that fit this adult: shared ones plus the ones for their gender */
+const needsFor = p => NEEDS.filter(x => !x.g || x.g === p.g);
 const newAdult = () => ({name:'', g:'', needs:[], items:{}, custom:[], open:false});
 function newKid(name='', stage='', gender=''){ return {id:uid++, name, stage, gender, needs:defaultNeeds(stage || '1-2'), removed:[]}; }
 
@@ -655,45 +650,170 @@ function tripDays(){
   return isFinite(d) && d > 0 ? Math.min(d, 60) : 7;
 }
 function kidName(k){ return k.name.trim() || 'your child'; }
+/* ---------- what each age needs ----------
+   i: 0 = 0–6 months, 1 = 6–12 months, 2 = 1–2 years, 3 = 3–5 years, 4 = 6–9 years, 5 = 10+ years */
+function kidQs(i, gender){
+  const qs = [];
+  const add = (key, icon, title, hint, type, opts, extra = {}) => qs.push({key, icon, title, hint, type, opts, ...extra});
+  if (i <= 1) add('diapers', 'drop', 'Diapering', 'Diapers and wipes are counted for every day, plus spare', 'many',
+    [['mat','Changing mat'],['cream','Diaper cream'],['bags','Nappy bags'],['swim','Swim nappies']]);
+  if (i === 2) add('diapers', 'drop', 'Diapers', 'We count them for every day, plus spare', 'one',
+    [['day','Day and night'],['night','Only at night'],['potty','Potty training']]);
+  if (i === 3) add('diapers', 'drop', 'Diapers', 'Some kids still need a little help at this age', 'one',
+    [['no','No diapers'],['night','Pull-ups at night'],['potty','Potty training']]);
+
+  if (i === 0) add('feeding', 'bottle', 'Feeding', 'Decides bottles, formula and what you carry for yourself', 'one',
+    [['breast','Breastfeeding'],['formula','Formula'],['both','Both']]);
+  if (i === 1) add('feeding', 'bottle', 'Feeding', 'Choose all that apply', 'many',
+    [['breast','Breast milk'],['formula','Formula'],['solids','Purées and solids']]);
+  if (i === 2) add('feeding', 'bottle', 'Food', 'What they eat and drink on the way', 'many',
+    [['milk','Formula or toddler milk'],['pouches','Food pouches'],['snacks','Snacks'],['cup','Sippy cup']]);
+  if (i >= 3) add('feeding', 'bowl', 'Food on the go', 'Snacks and drinks for the road', 'many',
+    [['snacks','Snacks'],['bottle','Water bottle']].concat(i === 3 ? [['cutlery','Kids cutlery']] : []));
+
+  const sleep = i === 0 ? [['cot','Travel cot'],['bag','Sleeping bag'],['monitor','Baby monitor'],['noise','White noise']]
+    : i <= 2 ? [['cot','Travel cot'],['bag','Sleeping bag'],['monitor','Baby monitor'],['light','Night light'],['toy','Sleep toy'],['noise','White noise']]
+    : i === 3 ? [['light','Night light'],['toy','Sleep toy'],['rail','Bed rail'],['noise','White noise']]
+    : i === 4 ? [['light','Night light'],['toy','Sleep toy'],['noise','White noise']]
+    : [['mask','Eye mask'],['toy','Sleep toy']];
+  add('sleep', 'sleep', 'Sleep', 'What helps them fall asleep somewhere new', 'many', sleep, {none:true});
+
+  const move = i === 0 ? [['stroller','Stroller'],['carrier','Baby carrier'],['carseat','Infant car seat']]
+    : i <= 2 ? [['stroller','Stroller'],['carrier','Baby carrier'],['carseat','Car seat']]
+    : i === 3 ? [['stroller','Light stroller'],['booster','Booster seat'],['scooter','Scooter or balance bike']]
+    : i === 4 ? [['booster','Booster seat'],['scooter','Scooter or bike'],['helmet','Helmet']]
+    : [['scooter','Scooter or bike'],['helmet','Helmet']];
+  add('move', 'baby_carriage', 'Getting around', i <= 2 ? 'Big things that are easy to forget at the door' : 'Only what they still need at this age', 'many', move);
+
+  const health = (i === 0 ? [['colic','Colic drops']] : i <= 2 ? [['teeth','Teething']] : [['motion','Motion sickness']])
+    .concat([['meds','Daily medicine'],['allergy','Allergy'],['skin','Sensitive skin']])
+    .concat(i >= 4 ? [['glasses','Glasses or lenses']] : [])
+    .concat(i === 5 && gender === 'girl' ? [['period','Period products']] : []);
+  add('health', 'first_aid_kit', 'Health', 'Medicines are counted for every day of the trip', 'many', health);
+
+  const comfort = i === 0 ? [['dummy','Dummy'],['muslin','Muslins'],['rattle','Rattle or soft toy']]
+    : i === 1 ? [['dummy','Dummy'],['toy','Soft toy'],['books','Board books'],['bath','Bath toys']]
+    : i === 2 ? [['dummy','Dummy'],['toy','Favourite toy'],['books','Picture books'],['bath','Bath toys']]
+    : i === 3 ? [['toy','Favourite toy'],['books','Books'],['colour','Colouring set'],['tablet','Tablet with cartoons']]
+    : i === 4 ? [['books','Books'],['activity','Activity book'],['tablet','Tablet and headphones'],['cards','Card games']]
+    : [['phone','Phone and charger'],['headphones','Headphones'],['books','Books'],['console','Games console']];
+  add('comfort', 'toy_horse', 'Comfort and play', 'For the journey and quiet time', 'many', comfort);
+  return qs;
+}
+function defaultNeeds(stage){
+  const i = Math.max(0, idx(stage));
+  const D = [
+    {diapers:['mat','cream','bags'], feeding:'',               sleep:['cot','bag'], move:['stroller','carrier'], comfort:['muslin']},
+    {diapers:['mat','cream','bags'], feeding:['solids'],       sleep:['cot','bag'], move:['stroller','carseat'], comfort:['toy']},
+    {diapers:'day',                  feeding:['snacks','cup'], sleep:['cot','toy'], move:['stroller','carseat'], comfort:['toy']},
+    {diapers:'no',                   feeding:['snacks','bottle'], sleep:['toy'],    move:[],                     comfort:['toy']},
+    {diapers:'no',                   feeding:['snacks','bottle'], sleep:[],         move:[],                     comfort:['books']},
+    {diapers:'no',                   feeding:['bottle'],       sleep:[],            move:[],                     comfort:['phone']}
+  ][i];
+  return Object.assign({health:[], sleepNone:false, custom:{diapers:[], feeding:[], sleep:[], move:[], health:[], comfort:[]}}, JSON.parse(JSON.stringify(D)));
+}
+const picked = (n, key) => { const v = n[key]; return Array.isArray(v) ? v : v ? [v] : []; };
 function kidItems(k){
   if (!k.stage) return [];
-  const d = tripDays(), i = idx(k.stage), n = k.needs, out = [];
-  const add = (name, qty, cat = 'other', why = '') => out.push({name, qty, cat, why});
-  if (i <= 3 && n.diapers !== 'no'){
-    const per = n.diapers === 'night' ? 1 : [8,7,6,5][i];
+  const d = tripDays(), i = idx(k.stage), n = k.needs, out = [], g = k.gender;
+  const add = (name, qty, cat = 'other', why = '', mom = false) => { if (!out.some(x => x.name === name)) out.push({name, qty, cat, why, mom}); };
+  const has = (key, id) => picked(n, key).includes(id);
+  const t = s.trip, trip = s.step >= 2;
+
+  /* diapering */
+  if (i <= 1){
+    const per = i === 0 ? 8 : 7;
     add('Diapers', '×' + Math.ceil(d * per * 1.2), 'diaper', `${per} a day for ${d} days, plus spare`);
     add('Wipes', '×' + Math.max(1, Math.ceil(d / 3)) + ' packs', 'diaper', 'One pack for every 3 days');
-    if (n.diapers === 'day') add('Changing mat', '×1', 'diaper');
+    if (has('diapers','mat')) add('Changing mat', '×1', 'diaper');
+    if (has('diapers','cream')) add('Diaper cream', '×1', 'diaper');
+    if (has('diapers','bags')) add('Nappy bags', '×1 roll', 'diaper');
+    if (has('diapers','swim')) add('Swim nappies', '×' + Math.min(d, 8), 'diaper');
   }
-  if (i <= 2){
-    if (n.feeding === 'formula'){ add('Formula', d + ' days', 'food', `Enough for ${d} days`); add('Bottles', '×3', 'food'); add('Bottle brush', '×1', 'food'); }
-    if (n.feeding === 'breast'){ add('Nursing cover', '×1', 'food'); add('Breast pads', '×' + d * 2, 'food', 'Two a day'); }
-    if (n.feeding === 'solids' || n.feeding === 'regular'){ add('Food pouches', '×' + d * 2, 'food', 'Two a day'); add('Bibs', '×3', 'food'); add('Spoon set', '×1', 'food'); }
+  if (i === 2 || i === 3){
+    if (n.diapers === 'day'){ add('Diapers', '×' + Math.ceil(d * 6 * 1.2), 'diaper', `6 a day for ${d} days, plus spare`); add('Wipes', '×' + Math.max(1, Math.ceil(d / 3)) + ' packs', 'diaper'); add('Diaper cream', '×1', 'diaper'); }
+    if (n.diapers === 'night'){ add(i === 3 ? 'Pull-ups' : 'Diapers', '×' + (d + 2), 'diaper', 'One a night, plus spare'); add('Wipes', '×1 pack', 'diaper'); }
+    if (n.diapers === 'potty'){ add('Travel potty', '×1', 'diaper', 'Potty training'); add('Training pants', '×' + (d + 3), 'diaper', 'Potty training'); add('Wipes', '×1 pack', 'diaper'); add('Spare underwear', '×4', 'clothes', 'For accidents'); }
   }
+
+  /* feeding */
+  const breast = has('feeding','breast') || has('feeding','both');
+  const formula = has('feeding','formula') || has('feeding','both');
+  if (breast){
+    add('Nursing cover', '×1', 'food', 'Breastfeeding', true);
+    add('Breast pads', '×' + d * 2, 'food', 'Two a day', true);
+    add('Nursing bras', '×2', 'clothes', 'Breastfeeding', true);
+    add('Nipple cream', '×1', 'health', 'Breastfeeding', true);
+  }
+  if (formula){ add('Formula', d + ' days', 'food', `Enough for ${d} days`); add('Bottles', '×4', 'food'); add('Bottle brush', '×1', 'food'); add('Thermos for hot water', '×1', 'food'); }
+  if (has('feeding','solids')){ add('Food pouches', '×' + d * 2, 'food', 'Two a day'); add('Bibs', '×3', 'food'); add('Baby spoons', '×2', 'food'); add('Snack cup', '×1', 'food'); }
+  if (has('feeding','milk')){ add('Formula or toddler milk', d + ' days', 'food', `Enough for ${d} days`); }
+  if (has('feeding','pouches')) add('Food pouches', '×' + d * 2, 'food', 'Two a day');
+  if (has('feeding','snacks')) add('Snacks for the trip', '×1', 'food');
+  if (has('feeding','cup')) add('Sippy cup', '×1', 'food');
+  if (has('feeding','bottle')) add('Water bottle', '×1', 'food');
+  if (has('feeding','cutlery')) add('Kids cutlery', '×1', 'food');
+
+  /* clothes */
   const perDay = [3,2,2,1.5,1,1][i];
-  add('Outfits', '×' + Math.min(Math.ceil(d * perDay) + 1, 14), 'clothes', perDay >= 2 ? `${perDay} a day, kids get messy, plus spare` : 'One a day plus spare');
+  add(i <= 1 ? 'Bodysuits and outfits' : 'Outfits', '×' + Math.min(Math.ceil(d * perDay) + 1, 14), 'clothes', perDay >= 2 ? `${perDay} a day, babies get messy, plus spare` : perDay > 1 ? 'Kids get messy, plus spare' : 'One a day plus spare');
   add('Pyjamas', '×' + (Math.ceil(d / 3) + 1), 'clothes');
+  add('Socks', '×' + Math.min(d + 1, 8), 'clothes');
+  if (i <= 1) add('Baby hat', '×1', 'clothes');
+  if (i >= 2) add('Comfortable shoes', '×1', 'clothes');
+
+  /* toiletries */
+  if (i <= 1){ add('Baby wash', '×1', 'toilet'); add('Baby nail clippers', '×1', 'toilet'); }
   if (i === 1) add('Baby toothbrush', '×1', 'toilet');
   if (i >= 2) add('Toothbrush and kids toothpaste', '×1', 'toilet');
-  const sleepMap = {cot:'Travel cot', monitor:'Baby monitor', light:'Night light', toy:'Sleep toy', noise:'White noise'};
-  n.sleep.forEach(x => add(sleepMap[x], '×1', 'sleep', 'Helps them sleep somewhere new'));
-  const ownCat = {diapers:'diaper', feeding:'food', sleep:'sleep', move:'move', health:'health'};
-  Object.entries(n.custom || {}).forEach(([key, arr]) => arr.filter(x => x.on).forEach(x => add(x.t, '×1', ownCat[key] || 'other', 'You added this')));
-  const moveMap = {stroller:'Stroller', carrier:'Baby carrier', carseat:'Car seat', booster:'Booster seat'};
-  n.move.forEach(x => add(moveMap[x], '×1', 'move'));
-  const healthMap = {meds:'Daily medicine', allergy:'Allergy medicine', skin:'Sensitive skin cream', teeth:'Teething gel'};
-  n.health.forEach(x => add(healthMap[x], d + ' days', 'health', `Enough for ${d} days`));
-  if (s.step >= 2){
-    if (s.trip.type.includes('beach')){
-      add(k.gender === 'girl' ? 'Swimsuit' : k.gender === 'boy' ? 'Swim shorts' : 'Swimwear', '×2', 'sun', 'Beach trip');
-      add('Sun hat', '×1', 'sun', 'Beach trip'); add('Kids sunscreen', '×1', 'sun', 'Beach trip');
+  if (i >= 4 && g === 'girl') add('Hairbrush and hair ties', '×1', 'toilet');
+  if (i === 5) add('Deodorant', '×1', 'toilet');
+
+  /* sleep, getting around, health, comfort */
+  const SLEEP = {cot:'Travel cot', bag:'Sleeping bag', monitor:'Baby monitor', light:'Night light', toy:'Sleep toy', noise:'White noise machine', rail:'Bed rail', mask:'Eye mask'};
+  if (!n.sleepNone) picked(n,'sleep').forEach(x => SLEEP[x] && add(SLEEP[x], '×1', 'sleep', 'Helps them sleep somewhere new'));
+  const MOVE = {stroller: i === 3 ? 'Light stroller' : 'Stroller', carrier:'Baby carrier', carseat: i === 0 ? 'Infant car seat' : 'Car seat', booster:'Booster seat', scooter: i === 3 ? 'Scooter or balance bike' : 'Scooter or bike', helmet:'Helmet'};
+  picked(n,'move').forEach(x => MOVE[x] && add(MOVE[x], '×1', 'move'));
+  const HEALTH = {colic:['Colic drops', `${d} days`], teeth:['Teething gel', '×1'], motion:['Motion sickness remedy', '×1'], meds:['Daily medicine', `${d} days`], allergy:['Allergy medicine', `${d} days`], skin:['Sensitive skin cream', '×1'], glasses:['Glasses or lenses', '×1'], period:['Period products', '×1 pack']};
+  picked(n,'health').forEach(x => HEALTH[x] && add(HEALTH[x][0], HEALTH[x][1], 'health', HEALTH[x][1].includes('days') ? `Enough for ${d} days` : ''));
+  const COMFORT = {dummy:['Dummies','×2'], muslin:['Muslins','×4'], rattle:['Rattle or soft toy','×1'], toy:['Favourite toy','×1'], books:['Books','×2'], bath:['Bath toys','×1'], colour:['Colouring set','×1'], tablet:['Tablet with downloaded cartoons','×1'], activity:['Activity book','×1'], cards:['Card games','×1'], phone:['Phone and charger','×1'], headphones:['Headphones','×1'], console:['Games console','×1']};
+  if (i === 1) COMFORT.toy = ['Soft toy', '×1'];
+  if (i === 2) COMFORT.books = ['Picture books', '×2'];
+  if (i === 1) COMFORT.books = ['Board books', '×2'];
+  picked(n,'comfort').forEach(x => COMFORT[x] && add(COMFORT[x][0], COMFORT[x][1], 'fun'));
+
+  /* things you added yourself */
+  const ownCat = {diapers:'diaper', feeding:'food', sleep:'sleep', move:'move', health:'health', comfort:'fun'};
+  Object.entries(n.custom || {}).forEach(([key, arr]) => (arr || []).filter(x => x.on).forEach(x => add(x.t, '×1', ownCat[key] || 'other', 'You added this')));
+
+  /* the trip */
+  if (trip){
+    if (t.type.includes('beach')){
+      add(i <= 1 ? 'Baby swimsuit' : g === 'girl' ? 'Swimsuit' : g === 'boy' ? 'Swim shorts' : 'Swimwear', '×2', 'sun', 'Beach trip');
+      add('Sun hat', '×1', 'sun', 'Beach trip');
+      if (i === 0) add('Sun shade for the stroller', '×1', 'sun', 'Babies under 6 months stay out of direct sun');
+      else add('Kids sunscreen', '×1', 'sun', 'Beach trip');
+      if (i <= 1 && !has('diapers','swim')) add('Swim nappies', '×' + Math.min(d, 8), 'sun', 'Beach trip');
+      if (i <= 2) add('Beach tent with UV protection', '×1', 'sun', 'Shade for naps');
+      if (i === 3){ add('Swim armbands', '×1', 'sun', 'Beach trip'); add('Bucket and spade', '×1', 'fun', 'Beach trip'); }
+      if (i >= 4) add('Swim goggles', '×1', 'sun', 'Beach trip');
     }
-    if (s.trip.type.includes('mountains')){ add('Warm hat', '×1', 'clothes', 'Mountain trip'); add('Fleece layer', '×2', 'clothes', 'Mountain trip'); }
-    if (s.trip.transport.includes('plane')){
-      add('Snacks for the flight', '×1', 'fun', 'Plane');
-      if (i <= 2) add('Dummy for take-off', '×1', 'fun', 'Helps with ear pressure'); else add('Kids headphones', '×1', 'fun', 'Plane');
+    if (t.type.includes('mountains')){
+      add('Warm hat', '×1', 'clothes', 'Mountain trip'); add('Fleece layer', '×2', 'clothes', 'Mountain trip');
+      if (i <= 1) add('Warm overall', '×1', 'clothes', 'Mountain trip');
+      if (i >= 3) add('Hiking shoes', '×1', 'clothes', 'Mountain trip');
     }
-    if (s.trip.transport.includes('car') && !n.move.includes('carseat') && !n.move.includes('booster')) add(i <= 2 ? 'Car seat' : 'Booster seat', '×1', 'move', 'Car trip');
+    const travelling = t.transport.length > 0;
+    if (travelling && i <= 3) add('Spare outfit for the journey', '×1', 'fun', 'Keep it in the hand luggage');
+    if (t.transport.includes('plane')){
+      if (i <= 1) add(breast && !formula ? 'Breastfeed during take-off' : 'Dummy or bottle for take-off', '', 'fun', 'Helps with ear pressure');
+      if (i === 2) add('Small new toy for the flight', '×1', 'fun', 'Plane');
+      if (i >= 2) add('Snacks for the flight', '×1', 'fun', 'Plane');
+      if (i >= 3 && i <= 4) add('Kids headphones', '×1', 'fun', 'Plane');
+      if (i === 5 && !has('comfort','headphones')) add('Headphones', '×1', 'fun', 'Plane');
+    }
+    if (t.transport.includes('car') && i <= 4 && !has('move','carseat') && !has('move','booster'))
+      add(i === 0 ? 'Infant car seat' : i <= 2 ? 'Car seat' : 'Booster seat', '×1', 'move', 'Car trip');
   }
   return out.filter(x => !k.removed.includes(x.name));
 }
@@ -744,7 +864,7 @@ function stepOne(){
     </div>`).join('');
   const people = s.people.map((p, n) => {
     const who = n === 0 ? 'you' : 'them';
-    const picked = NEEDS.filter(x => p.needs.includes(x.id)).map(x => x.label).concat(p.custom.filter(o => o.on).map(o => o.t));
+    const picked = needsFor(p).filter(x => p.needs.includes(x.id)).map(x => x.label).concat(p.custom.filter(o => o.on).map(o => o.t));
     return `
     <div class="person adult-${n} ${p.open ? 'open' : ''}">
       <div class="person-top">
@@ -756,8 +876,8 @@ function stepOne(){
       </div>
       ${p.open ? `<div class="person-needs ${fx.open === n ? 'just' : ''}">
         <span class="mini">Anything special to remember for ${who}? Pick what applies and we add the things for it.</span>
-        <div class="chips">${NEEDS.map(x => chip('needTgl', n + '|' + x.id, x.label, p.needs.includes(x.id), 'xs')).join('')}</div>
-        ${NEEDS.filter(x => p.needs.includes(x.id)).map(x => `<div class="need-block"><span class="mini">${x.label} · we’ll add</span><div class="chips">${ownChips('adult.' + n + '.' + x.id)}</div></div>`).join('')}
+        <div class="chips">${needsFor(p).map(x => chip('needTgl', n + '|' + x.id, x.label, p.needs.includes(x.id), 'xs')).join('')}</div>
+        ${needsFor(p).filter(x => p.needs.includes(x.id)).map(x => `<div class="need-block"><span class="mini">${x.label} · we’ll add</span><div class="chips">${ownChips('adult.' + n + '.' + x.id)}</div></div>`).join('')}
         <div class="need-block"><span class="mini">Something else</span><div class="chips">${ownChips('adult.' + n + '.custom')}</div></div>
       </div>` : ''}
     </div>`;
@@ -808,21 +928,10 @@ function stepTwo(){
   const k = s.kids[s.active], i = idx(k.stage), n = k.needs;
   const tabs = s.kids.length > 1 ? `<div class="kid-tabs">${s.kids.map((x, j) => chip('tab', j, esc(kidName(x)), j === s.active, 'sm', 'baby')).join('')}</div>` : '';
   const q = (icon, title, hint, body) => `<div class="q"><span class="qi">${ic(icon)}</span><div class="qb"><div class="qt">${title}<small>${hint}</small></div>${body}</div></div>`;
-  const own = key => ownChips(key);
-  const one = (key, opts) => `<div class="chips">${opts.map(([v,l]) => chip('one', key + '|' + v, l, n[key] === v, 'sm')).join('')}${own(key)}</div>`;
-  const many = (key, opts, extra='') => `<div class="chips">${opts.map(([v,l]) => chip('many', key + '|' + v, l, n[key].includes(v), 'sm')).join('')}${ownList(key)}${extra}${ownAdd(key)}</div>`;
-  let html = '';
-  if (i <= 3) html += q('drop', 'Diapers', 'We count them for every day, plus spare',
-    one('diapers', i === 3 ? [['night','Only at night'],['no','No more']] : [['day','Day and night'],['night','Only at night'],['no','No more']]));
-  if (i <= 2) html += q('bottle', 'Feeding', 'Decides bottles, formula and snacks',
-    one('feeding', i === 0 ? [['breast','Breastfeeding'],['formula','Formula']] : [['breast','Breastfeeding'],['formula','Formula'],['solids','Purées and solids']]));
-  html += q('sleep', 'Sleep', 'What helps them fall asleep somewhere new',
-    many('sleep', (i <= 3 ? [['cot','Travel cot'],['monitor','Baby monitor']] : []).concat([['light','Night light'],['toy','Sleep toy'],['noise','White noise']]),
-      chip('noneSleep', '1', 'Nothing needed', n.sleepNone, 'sm')));
-  if (i <= 4) html += q('baby_carriage', 'Getting around', 'Big things that are easy to forget at the door',
-    many('move', i <= 2 ? [['stroller','Stroller'],['carrier','Baby carrier'],['carseat','Car seat']] : [['stroller','Stroller'],['booster','Booster seat']]));
-  html += q('first_aid_kit', 'Health', 'Added to the first aid kit for every day of the trip',
-    many('health', (i <= 2 ? [['teeth','Teething']] : []).concat([['meds','Daily medicine'],['allergy','Allergy'],['skin','Sensitive skin']])));
+  const one = (key, opts) => `<div class="chips">${opts.map(([v,l]) => chip('one', key + '|' + v, l, n[key] === v, 'sm')).join('')}${ownChips(key)}</div>`;
+  const many = (key, opts, extra='') => `<div class="chips">${opts.map(([v,l]) => chip('many', key + '|' + v, l, picked(n, key).includes(v), 'sm')).join('')}${ownList(key)}${extra}${ownAdd(key)}</div>`;
+  const html = kidQs(i, k.gender).map(x => q(x.icon, x.title, x.hint,
+    x.type === 'one' ? one(x.key, x.opts) : many(x.key, x.opts, x.none ? chip('noneSleep', '1', 'Nothing needed', n.sleepNone, 'sm') : ''))).join('');
   return tabs + `<div class="qs">${html}</div>`;
 }
 
@@ -863,7 +972,7 @@ const lines = rows => rows.filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><d
 function stepFour(){
   const t = s.trip;
   const adults = s.people.map((p, n) => {
-    const needs = NEEDS.filter(x => p.needs.includes(x.id)).map(x => `${x.label} (${onOwn(p.items[x.id]).join(', ') || 'nothing added'})`);
+    const needs = needsFor(p).filter(x => p.needs.includes(x.id)).map(x => `${x.label} (${onOwn(p.items[x.id]).join(', ') || 'nothing added'})`);
     const other = onOwn(p.custom);
     return `<div class="rv-item adult-${n}"><span class="av">${ic('user_1','sm')}</span><div>
       <div class="rv-name">${esc(adultName(n))}</div>
@@ -872,19 +981,13 @@ function stepFour(){
     </div></div>`;
   }).join('');
   const kids = s.kids.map((k, j) => {
-    const i = idx(k.stage), n = k.needs, c = n.custom;
-    const sleep = n.sleepNone ? 'Nothing needed' : n.sleep.map(x => L.sleep[x]).concat(onOwn(c.sleep)).join(', ');
+    const i = idx(k.stage), n = k.needs, c = n.custom || {};
+    const rows = kidQs(i, k.gender).map(q => [q.title, q.key === 'sleep' && n.sleepNone ? 'Nothing needed'
+      : picked(n, q.key).map(id => (q.opts.find(o => o[0] === id) || [])[1]).filter(Boolean).concat(onOwn(c[q.key])).join(', ')]);
     return `<div class="rv-item"><span class="av kid-av">${ic('baby','sm')}</span><div>
       <div class="rv-name">${esc(kidName(k)).replace(/^your child$/, 'Child ' + (j + 1))}</div>
       <div class="rv-meta">${STAGES[i].label}${k.gender && k.gender !== 'any' ? ' · ' + {girl:'Girl', boy:'Boy'}[k.gender] : ''}</div>
-      <dl class="rv-lines">${lines([
-        ['Diapers', i <= 3 ? [L.diapers[n.diapers]].concat(onOwn(c.diapers)).join(', ') : ''],
-        ['Feeding', i <= 2 ? [L.feeding[n.feeding]].concat(onOwn(c.feeding)).filter(Boolean).join(', ') : ''],
-        ['Sleep', sleep],
-        ['Getting around', i <= 4 ? n.move.map(x => L.move[x]).concat(onOwn(c.move)).join(', ') : ''],
-        ['Health', n.health.map(x => L.health[x]).concat(onOwn(c.health)).join(', ')],
-        ['Removed', k.removed.join(', ')]
-      ])}</dl>
+      <dl class="rv-lines">${lines(rows.concat([['Removed', k.removed.join(', ')]]))}</dl>
     </div><button type="button" class="rv-edit" data-act="goto" data-val="0">Edit</button></div>`;
   }).join('');
   const dates = t.from && t.till ? `${fmtDate(t.from)} – ${fmtDate(t.till)} · ${tripDays()} days` : '';
@@ -980,14 +1083,16 @@ function buildList(){
     add(o, 'Light jacket', '×1', 'clothes', 'For cool evenings');
     add(o, 'Toothbrush', '×1', 'toilet'); add(o, 'Toothpaste', '×1', 'toilet'); add(o, 'Deodorant', '×1', 'toilet');
     if (g === 'man') add(o, 'Razor', '×1', 'toilet');
-    if (g === 'woman') add(o, 'Make-up bag', '×1', 'toilet');
+    if (g === 'woman'){ add(o, 'Make-up bag', '×1', 'toilet'); add(o, 'Hairbrush and hair ties', '×1', 'toilet'); }
     add(o, 'Phone charger', '×1', 'tech');
     if (t.type.includes('beach')){ add(o, 'Sunscreen', '×1', 'sun', 'Beach trip'); add(o, g === 'woman' ? 'Swimsuit' : g === 'man' ? 'Swim shorts' : 'Swimwear', '×2', 'sun', 'Beach trip'); add(o, 'Sunglasses', '×1', 'sun'); add(o, 'Sun hat', '×1', 'sun'); }
     if (t.type.includes('mountains')){ add(o, 'Warm jacket', '×1', 'clothes', 'Mountain trip'); add(o, 'Hiking shoes', '×1', 'clothes', 'Mountain trip'); }
-    NEEDS.filter(x => p.needs.includes(x.id)).forEach(x => (p.items[x.id] || []).filter(i => i.on).forEach(i => add(o, i.t, '×1', 'health', x.label)));
+    needsFor(p).filter(x => p.needs.includes(x.id)).forEach(x => (p.items[x.id] || []).filter(i => i.on).forEach(i => add(o, i.t, '×1', 'health', x.label)));
     p.custom.filter(i => i.on).forEach(i => add(o, i.t, '×1', 'health', 'Special need'));
   });
-  s.kids.forEach((k, j) => kidItems(k).forEach(x => add('k' + j, x.name, x.qty, x.cat, x.why)));
+  /* breastfeeding things go to the mother's list (the first woman, otherwise you) */
+  const momIdx = Math.max(0, s.people.findIndex(p => p.g === 'woman'));
+  s.kids.forEach((k, j) => kidItems(k).forEach(x => add(x.mom && s.adults ? 'a' + momIdx : 'k' + j, x.name, x.qty, x.cat, x.why)));
   (s.list || []).filter(x => x.custom).forEach(x => {
     const ok = x.owner === 'shared' || x.owner === 'forget' || (x.owner[0] === 'a' ? Number(x.owner.slice(1)) < s.adults : Number(x.owner.slice(1)) < s.kids.length);
     if (ok) add(x.owner, x.name, x.qty, x.cat, x.why, true);
@@ -1153,11 +1258,11 @@ document.addEventListener('click', e => {
     case 'stage': { const [n, st] = val.split('|'); const kid = s.kids[n]; kid.stage = st; kid.needs = defaultNeeds(st); break; }
     case 'gender': { const [n, g] = val.split('|'); s.kids[n].gender = g; break; }
     case 'tab': s.active = Number(val); break;
-    case 'one': { const [key, v] = val.split('|'); k.needs[key] = v; break; }
+    case 'one': { const [key, v] = val.split('|'); k.needs[key] = k.needs[key] === v ? '' : v; break; }
     case 'noneSleep': k.needs.sleepNone = !k.needs.sleepNone; if (k.needs.sleepNone){ k.needs.sleep = []; k.needs.custom.sleep.forEach(x => x.on = false); } s.addingOwn = ''; break;
     case 'addOwn': s.addingOwn = val; render(); document.getElementById('own-input')?.focus(); return;
     case 'tglOwn': { const [key, j] = val.split('|'); const o = ownStore(key)[Number(j)]; o.on = !o.on; if (key === 'sleep' && o.on) k.needs.sleepNone = false; break; }
-    case 'many': { const [key, v] = val.split('|'); if (key === 'sleep') k.needs.sleepNone = false; const arr = k.needs[key]; const at = arr.indexOf(v); at >= 0 ? arr.splice(at, 1) : arr.push(v); break; }
+    case 'many': { const [key, v] = val.split('|'); if (key === 'sleep') k.needs.sleepNone = false; const arr = k.needs[key] = picked(k.needs, key).slice(); const at = arr.indexOf(v); at >= 0 ? arr.splice(at, 1) : arr.push(v); break; }
     case 'transport': { const a = s.trip.transport, at = a.indexOf(val); at >= 0 ? a.splice(at, 1) : a.push(val); break; }
     case 'forget': { const a = s.trip.forget, at = a.indexOf(val); at >= 0 ? a.splice(at, 1) : a.push(val); break; }
     case 'type': { const a = s.trip.type, at = a.indexOf(val); at >= 0 ? a.splice(at, 1) : a.push(val); break; }
@@ -1457,7 +1562,7 @@ function clearSaved(){ try { localStorage.removeItem(SAVE_KEY); } catch (err) {}
     /* lists saved by an older version miss newer fields: fill them in */
     s.people = (s.people || []).map(p => Object.assign(newAdult(), p, {open:false}));
     s.kids = (s.kids || []).map(k => Object.assign(newKid(k.name || '', k.stage || '', k.gender || ''), k, {removed:k.removed || [], needs:Object.assign(defaultNeeds(k.stage || '1-2'), k.needs || {})}));
-    s.kids.forEach(k => { k.needs.custom = Object.assign({diapers:[], feeding:[], sleep:[], move:[], health:[]}, k.needs.custom || {}); });
+    s.kids.forEach(k => { k.needs.custom = Object.assign({diapers:[], feeding:[], sleep:[], move:[], health:[], comfort:[]}, k.needs.custom || {}); });
     s.trip = Object.assign(initial().trip, s.trip || {});
     s.trip.custom = Object.assign({transport:[], type:[], forget:[]}, s.trip.custom || {});
     ['transport', 'type', 'forget'].forEach(k => { if (!Array.isArray(s.trip[k])) s.trip[k] = s.trip[k] ? [s.trip[k]] : []; });
