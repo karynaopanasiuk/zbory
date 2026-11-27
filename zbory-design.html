@@ -97,9 +97,9 @@ h1{font-size:56px;line-height:1;font-weight:500;letter-spacing:-0.045em;text-wra
 /* kid card */
 .kid{border-radius:var(--r-tile);padding:16px;display:flex;flex-direction:column;gap:20px;background:var(--tile)}
 .kid-top{display:flex;align-items:center;gap:12px}
-.kid-top .av{background:var(--blue-soft);color:var(--blue)}
+.kid-top .av{background:var(--blue-soft);color:var(--kid)}
 .kid-top input{flex:1;min-width:0;height:48px;border:0;border-radius:24px;padding:0 20px;background:var(--surface);font-size:16px;font-weight:400;outline:none}
-.kid-top input:focus{box-shadow:0 0 0 2px var(--blue)}
+.kid-top input:focus{box-shadow:0 0 0 2px var(--kid)}
 .kid-top input::placeholder{color:var(--faint);font-weight:400}
 .remove{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--muted);background:var(--surface)}
 .mini{font-size:12px;color:var(--muted)}
@@ -228,15 +228,15 @@ h1{font-size:56px;line-height:1;font-weight:500;letter-spacing:-0.045em;text-wra
 .lsec-head b{font-size:16px;font-weight:500;flex:1}
 .lsec-ic{width:32px;height:32px;border-radius:50%;background:var(--surface);display:grid;place-items:center;flex:none}
 .lsec.kid{background:var(--blue-soft)}
-.lsec.kid .lsec-ic{width:40px;height:40px;background:var(--blue);color:#fff}
+.lsec.kid .lsec-ic{width:40px;height:40px;background:var(--kid);color:#fff}
 .lsec.kid .lsec-head b{font-size:18px;letter-spacing:-0.02em}
 .lsec-head b small{display:block;font-size:12px;font-weight:400;color:var(--muted);letter-spacing:0}
-.lsec.kid .lsec-n{color:var(--blue);font-weight:500}
-.lsec.kid .ladd:hover{color:var(--blue)}
-.kidrow .lcheck[aria-pressed="true"]{background:var(--blue)}
-.kidtag{color:var(--blue);font-weight:500}
-.chip.kidchip{color:var(--blue)}
-.chip.kidchip[aria-pressed="true"]{background:var(--blue);color:#fff}
+.lsec.kid .lsec-n{color:var(--kid);font-weight:500}
+.lsec.kid .ladd:hover{color:var(--kid)}
+.kidrow .lcheck[aria-pressed="true"]{background:var(--kid)}
+.kidtag{color:var(--kid);font-weight:500}
+.chip.kidchip{color:var(--kid)}
+.chip.kidchip[aria-pressed="true"]{background:var(--kid);color:#fff}
 .lsec-n{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
 .lrows{display:flex;flex-direction:column}
 .lrow{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px 8px 12px 12px;border-radius:12px;background:var(--surface);margin-top:4px}
@@ -278,25 +278,25 @@ button.lpacker:hover{box-shadow:0 0 0 2px var(--line)}
 .side-item[aria-pressed="true"]{background:var(--surface);box-shadow:0 0 0 1px var(--line)}
 .side-ic{grid-row:span 2;width:32px;height:32px;border-radius:50%;background:var(--surface);display:grid;place-items:center}
 .side-item[aria-pressed="true"] .side-ic{background:var(--tile)}
-.side-item.is-kid .side-ic{background:var(--blue-soft);color:var(--blue)}
+.side-item.is-kid .side-ic{background:var(--blue-soft);color:var(--kid)}
 .side-t{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
 .side-t b{font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .side-t small{font-size:12px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
 .side-bar{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
 .side-bar i{display:block;height:100%;background:var(--ink)}
-.side-item.is-kid .side-bar i{background:var(--blue)}
+.side-item.is-kid .side-bar i{background:var(--kid)}
 .lpane{display:flex;flex-direction:column;gap:16px;min-width:0}
 .pane-head{display:flex;align-items:center;gap:16px}
 .pane-ic{width:48px;height:48px;border-radius:50%;background:var(--tile);display:grid;place-items:center;flex:none}
-.lpane.is-kid .pane-ic{background:var(--blue);color:#fff}
+.lpane.is-kid .pane-ic{background:var(--kid);color:#fff}
 .pane-t{flex:1;min-width:0}
 .pane-t h2{font-size:24px;font-weight:500;letter-spacing:-0.03em;line-height:1.2}
 .pane-t small{display:block;font-size:14px;color:var(--muted)}
 .pane-n{font-size:14px;color:var(--muted);white-space:nowrap}
 .pane-n b{font-size:20px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
-.lpane.is-kid .pane-n b{color:var(--blue)}
-.lpane.is-kid .lsec-ic{color:var(--blue)}
-.lpane.is-kid .lsec-n{color:var(--blue)}
+.lpane.is-kid .pane-n b{color:var(--kid)}
+.lpane.is-kid .lsec-ic{color:var(--kid)}
+.lpane.is-kid .lsec-n{color:var(--kid)}
 .lpane .lsecs{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 .pane-add{align-self:flex-start}
 .ladd.pane-add{background:var(--tile);height:48px;padding:0 20px;border-radius:24px}
@@ -330,9 +330,9 @@ button.lpacker:hover{box-shadow:0 0 0 2px var(--line)}
 .board-wrap::after{right:0;background:linear-gradient(270deg,var(--surface),rgba(255,255,255,0))}
 .board-wrap.fade-l::before,.board-wrap.fade-r::after{opacity:1}
 .lsec.col.is-kid{background:var(--blue-soft)}
-.lsec.col.is-kid .lsec-ic{width:40px;height:40px;background:var(--blue);color:#fff}
+.lsec.col.is-kid .lsec-ic{width:40px;height:40px;background:var(--kid);color:#fff}
 .lsec.col.is-kid .lsec-head b{font-size:18px;letter-spacing:-0.02em}
-.lsec.col.is-kid .lsec-n{color:var(--blue);font-weight:500}
+.lsec.col.is-kid .lsec-n{color:var(--kid);font-weight:500}
 @media (max-width:640px){
   .board-wrap{margin:0 -16px}
   .board{padding:0 16px 16px;scroll-padding-inline:16px;scroll-snap-type:x proximity}
@@ -355,7 +355,7 @@ button.lpacker:hover{box-shadow:0 0 0 2px var(--line)}
 .who-box span{font-size:12px;color:var(--muted);order:-1}
 .who-box b{font-size:32px;font-weight:500;letter-spacing:-0.04em;font-variant-numeric:tabular-nums}
 .who-box.kids{background:var(--blue-soft)}
-.who-box.kids b{color:var(--blue)}
+.who-box.kids b{color:var(--kid)}
 
 /* who packs what */
 .pack{background:var(--tile);border-radius:var(--r-tile);padding:0 20px 0 12px}
@@ -380,7 +380,7 @@ button.lpacker:hover{box-shadow:0 0 0 2px var(--line)}
 .rv-item{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px 16px;align-items:start;padding-block:12px;border-top:1px solid var(--line)}
 .rv-list .rv-item:first-child{border-top:0}
 .rv-item .av{background:var(--surface);width:48px;height:48px}
-.rv-item .kid-av{background:var(--blue-soft);color:var(--blue)}
+.rv-item .kid-av{background:var(--blue-soft);color:var(--kid)}
 .rv-item .rv-edit{margin-right:-12px}
 .rv-name{font-size:16px;font-weight:500;padding-top:2px}
 .rv-lines{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 24px;font-size:16px;margin-top:8px}
@@ -468,7 +468,7 @@ button.lpacker:hover{box-shadow:0 0 0 2px var(--line)}
 .chip:not([aria-pressed="true"]):hover{ box-shadow:0 0 0 1px rgba(26,36,56,.18) }
 .stepper button{ box-shadow:0 0 0 1px var(--line) }
 .kid-top input{ box-shadow:0 0 0 1px var(--line) }
-.kid-top input:focus{ box-shadow:0 0 0 2px var(--blue) }
+.kid-top input:focus{ box-shadow:0 0 0 2px var(--kid) }
 .btn.primary{ box-shadow:inset 0 1px 0 rgba(255,255,255,.14), 0 1px 2px rgba(20,20,22,.12) }
 .btn.primary:disabled{ opacity:1; background:var(--tile-2); color:var(--faint); box-shadow:none }
 .forget-head .wx{ background:var(--surface); color:var(--ink); box-shadow:0 0 0 1px var(--line) }
@@ -552,7 +552,7 @@ button.lpacker:hover{box-shadow:0 0 0 2px var(--line)}
 
 /* list columns: the child's column is no longer highlighted, every header is one line of the same height */
 .lsec.col.is-kid{ background:var(--tile) }
-.lsec.col.is-kid .lsec-ic{ width:32px; height:32px; background:var(--blue-soft); color:var(--blue) }
+.lsec.col.is-kid .lsec-ic{ width:32px; height:32px; background:var(--blue-soft); color:var(--kid) }
 .lsec.col.is-kid .lsec-head b{ font-size:16px; letter-spacing:0 }
 .lsec.col.is-kid .lsec-n{ color:var(--muted); font-weight:400 }
 .kidrow .lcheck[aria-pressed="true"]{ background:var(--brand) }
@@ -618,7 +618,13 @@ button.lpacker:hover{box-shadow:0 0 0 2px var(--line)}
 .rv-edit:hover{ background:none; color:#2F4C86 }
 
 /* review: child icon a little brighter */
-.rv-item .kid-av{ color:#3B66CC }
+.rv-item .kid-av{ color:var(--kid) }
+
+/* one child colour everywhere */
+:root{ --kid:#3B66CC }
+
+/* always-forget block in the list: same lilac bell as on the first step */
+.lsec.forget-sec .lsec-ic{ background:#EEEAFD; color:#6A4FD8 }
 </style>
 </head>
 <body>
@@ -1187,7 +1193,7 @@ function listView(){
     <div class="prog">
       <div class="prog-main"><div class="prog-n"><b>${done}</b> of ${total} packed</div><div class="bar"><i style="width:${pct}%"></i></div></div>
     </div>
-    ${forget.length ? lsection('o:forget', 'Always forget · check these first', 'sparkles', forget, 'person', 'forget-sec') : ''}
+    ${forget.length ? lsection('o:forget', 'Always forget · check these first', 'bell', forget, 'person', 'forget-sec') : ''}
     <div class="ltools">
       <div class="seg" role="tablist" aria-label="Group the list">
         <button type="button" role="tab" data-act="lview" data-val="person" aria-selected="${view === 'person'}">By person</button>
@@ -1255,7 +1261,13 @@ function render(){
     'A quick check before we build your list. You can change anything later.'
   ];
   const body = [stepOne, stepTwo, stepThree, stepFour][s.step]();
-  const block = s.step !== 0 ? '' : !s.adults ? 'Add at least one adult' : s.kids.some(x => !x.stage) ? 'Pick an age for each child' : '';
+  /* kids aged 6 and up can make a list on their own; younger ones need an adult */
+  const under6 = s.kids.some(x => x.stage && !['6-9', '10+'].includes(x.stage));
+  const block = s.step !== 0 ? ''
+    : !s.adults && !s.kids.length ? 'Add at least one adult'
+    : s.kids.some(x => !x.stage) ? 'Pick an age for each child'
+    : !s.adults && under6 ? 'Add an adult: children under 6 can’t travel alone'
+    : '';
   card.innerHTML = `
     <div class="card-body">
       <div class="steps" aria-label="Step ${s.step + 1} of 4">${[0,1,2,3].map(n => `<i class="${n <= s.step ? 'on' : ''}"></i>`).join('')}</div>
