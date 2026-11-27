@@ -593,7 +593,7 @@ button.lpacker:hover{box-shadow:0 0 0 2px var(--line)}
 /* review: people labels and values sit in two straight columns */
 .rv-list .rv-lines,.rv-forget{grid-template-columns:160px minmax(0,1fr)}
 .rv-forget{position:relative;padding-left:64px}
-.rv-forget dt svg{position:absolute;left:16px}
+.rv-forget dt svg{position:absolute;left:40px}
 /* before you leave: coloured house */
 .leave .lsec-ic{ background:#FFEBDD; color:#D0661C }
 
@@ -616,6 +616,9 @@ button.lpacker:hover{box-shadow:0 0 0 2px var(--line)}
 /* Edit links: no white pill on hover, the text just gets darker */
 .rv-edit{ transition:color .15s }
 .rv-edit:hover{ background:none; color:#2F4C86 }
+
+/* review: child icon a little brighter */
+.rv-item .kid-av{ color:#3B66CC }
 </style>
 </head>
 <body>
@@ -1027,7 +1030,7 @@ function stepFour(){
     <section class="rv">
       <div class="rv-head"><b>People</b><span class="rv-meta">${s.adults} ${s.adults === 1 ? 'adult' : 'adults'} · ${s.kids.length} ${s.kids.length === 1 ? 'kid' : 'kids'}</span><button type="button" class="rv-edit" data-act="goto" data-val="0">Edit</button></div>
       <div class="rv-list">${adults}${kids}</div>
-      ${forgets ? `<dl class="rv-lines rv-trip rv-forget"><dt>${ic('sparkles','sm')}Always forget</dt><dd>${esc(forgets)}</dd></dl>` : ''}
+      ${forgets ? `<dl class="rv-lines rv-trip rv-forget"><dt>${ic('bell','sm')}Always forget</dt><dd>${esc(forgets)}</dd></dl>` : ''}
     </section>
     <section class="rv">
       <div class="rv-head"><b>Trip</b><span></span><button type="button" class="rv-edit" data-act="goto" data-val="2">Edit</button></div>
