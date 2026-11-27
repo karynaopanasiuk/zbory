@@ -607,8 +607,8 @@ button.lpacker:hover{box-shadow:0 0 0 2px var(--line)}
 .chip.own-input, .date-btn.active, .ladd-row{ box-shadow:0 0 0 2px var(--ink) }
 .cal-day.today{ color:var(--ink) }
 /* chip outlines a bit darker */
-.chip{ box-shadow:0 0 0 1px rgba(26,36,56,.14) }
-.chip:not([aria-pressed="true"]):hover{ box-shadow:0 0 0 1px rgba(26,36,56,.28) }
+
+
 /* spacing between grey blocks */
 .qs{ gap:12px }
 .rv + .rv{ margin-top:-20px }
@@ -625,6 +625,20 @@ button.lpacker:hover{box-shadow:0 0 0 2px var(--line)}
 
 /* always-forget block in the list: same lilac bell as on the first step */
 .lsec.forget-sec .lsec-ic{ background:#EEEAFD; color:#6A4FD8 }
+
+/* light hover on small white buttons: a soft cool tint */
+.sound-btn, .skip, .stepper button, .btn:not(.primary), .chip:not([aria-pressed="true"]):not(.dashed){ transition:background .15s cubic-bezier(.22,1,.36,1), color .15s, box-shadow .15s }
+.sound-btn:hover, .skip:hover{ background:var(--tile); color:var(--ink) }
+.stepper button:not(:disabled):hover{ background:var(--tile) }
+.btn:not(.primary):not(.ghost):hover{ background:var(--tile) }
+.btn.ghost:hover{ background:var(--tile) }
+.chip:not([aria-pressed="true"]):not(.dashed):hover{ background:var(--tile) }
+
+/* one outline for white chips and buttons: a touch lighter; hover only tints the fill, outline stays */
+:root{ --outline:rgba(26,36,56,.11) }
+.chip, .stepper button, .btn:not(.primary):not(.ghost){ box-shadow:0 0 0 1px var(--outline) }
+.chip:not([aria-pressed="true"]):not(.dashed):hover, .stepper button:not(:disabled):hover, .btn:not(.primary):not(.ghost):hover{ box-shadow:0 0 0 1px var(--outline) }
+.chip[aria-pressed="true"]{ box-shadow:none }
 </style>
 </head>
 <body>
