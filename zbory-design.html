@@ -460,7 +460,7 @@ button.lpacker:hover{box-shadow:0 0 0 2px var(--line)}
 }
 
 /* ---------- detail pass: cooler neutrals that sit with the sky, quieter lines ---------- */
-:root{ --tile:#F5F7FA; --tile-2:#ECEFF4; --line:rgba(26,36,56,.08); --muted:#71767F; --faint:#A8ADB6 }
+:root{ --tile:#F8F9FC; --tile-2:#EFF2F7; --line:rgba(26,36,56,.08); --muted:#71767F; --faint:#A8ADB6 }
 .top .skip{ background:rgba(255,255,255,.92); color:var(--ink); box-shadow:0 1px 2px rgba(40,60,90,.06) }
 .steps i{ background:var(--tile-2) }
 .crow{ border-top-color:rgba(26,36,56,.06) }
@@ -589,7 +589,29 @@ button.lpacker:hover{box-shadow:0 0 0 2px var(--line)}
   .card.enter .card-body > *, .card.enter .dock, .person-needs.just, .lall.just, .cal.just, .suggest.just, .lrow.just .lcheck svg{ animation:zb-fade 200ms ease-out both }
 }
 /* question icons: white circle, coloured icon */
-.q .qi{ background:var(--surface) !important }
+
+/* review: people labels and values sit in two straight columns */
+.rv-list .rv-lines,.rv-forget{grid-template-columns:160px minmax(0,1fr)}
+.rv-forget{position:relative;padding-left:64px}
+.rv-forget dt svg{position:absolute;left:16px}
+/* before you leave: coloured house */
+.leave .lsec-ic{ background:#FFEBDD; color:#D0661C }
+
+/* focused inputs: ring in the same black as headings */
+.input:focus-within, .kid-top input:focus, .pname-field input:focus{ box-shadow:0 0 0 2px var(--ink) }
+
+/* calmer blue for links and kid accents; controls use black */
+:root{ --blue:#4A6CAE; --blue-soft:#E9EEF7 }
+:focus-visible{ outline-color:var(--ink) }
+.toggle[aria-checked="true"], .bar i, .pk-bar i{ background:var(--ink) }
+.chip.own-input, .date-btn.active, .ladd-row{ box-shadow:0 0 0 2px var(--ink) }
+.cal-day.today{ color:var(--ink) }
+/* chip outlines a bit darker */
+.chip{ box-shadow:0 0 0 1px rgba(26,36,56,.14) }
+.chip:not([aria-pressed="true"]):hover{ box-shadow:0 0 0 1px rgba(26,36,56,.28) }
+/* spacing between grey blocks */
+.qs{ gap:12px }
+.rv + .rv{ margin-top:-20px }
 </style>
 </head>
 <body>
@@ -976,7 +998,7 @@ function stepFour(){
   const adults = s.people.map((p, n) => {
     const needs = needsFor(p).filter(x => p.needs.includes(x.id)).map(x => `${x.label} (${onOwn(p.items[x.id]).join(', ') || 'nothing added'})`);
     const other = onOwn(p.custom);
-    return `<div class="rv-item adult-${n}"><span class="av">${ic('user_1','sm')}</span><div>
+    return `<div class="rv-item adult-${n}"><span class="av">${ic('user_1')}</span><div>
       <div class="rv-name">${esc(adultName(n))}</div>
       <div class="rv-meta">${{woman:'Woman', man:'Man'}[p.g] || 'Not set'}</div>
       ${needs.length || other.length ? `<dl class="rv-lines">${lines([['Special needs', needs.join(' · ')], ['Something else', other.join(', ')]])}</dl>` : ''}
@@ -986,7 +1008,7 @@ function stepFour(){
     const i = idx(k.stage), n = k.needs, c = n.custom || {};
     const rows = kidQs(i, k.gender).map(q => [q.title, q.key === 'sleep' && n.sleepNone ? 'Nothing needed'
       : picked(n, q.key).map(id => (q.opts.find(o => o[0] === id) || [])[1]).filter(Boolean).concat(onOwn(c[q.key])).join(', ')]);
-    return `<div class="rv-item"><span class="av kid-av">${ic('baby','sm')}</span><div>
+    return `<div class="rv-item"><span class="av kid-av">${ic('baby')}</span><div>
       <div class="rv-name">${esc(kidName(k)).replace(/^your child$/, 'Child ' + (j + 1))}</div>
       <div class="rv-meta">${STAGES[i].label}${k.gender && k.gender !== 'any' ? ' · ' + {girl:'Girl', boy:'Boy'}[k.gender] : ''}</div>
       <dl class="rv-lines">${lines(rows.concat([['Removed', k.removed.join(', ')]]))}</dl>
