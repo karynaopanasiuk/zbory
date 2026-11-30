@@ -667,6 +667,7 @@ button.lqty:hover{background:var(--tile);color:var(--ink)}
 .past-item:hover .past-go{color:var(--ink)}
 .starts-or{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--muted)}
 .starts-or::before,.starts-or::after{content:"";flex:1;height:1px;background:var(--line)}
+
 </style>
 </head>
 <body>
@@ -732,6 +733,9 @@ function tripDays(){
 function wearDays(){ const d = tripDays(); return s.trip.laundry ? Math.min(d, 3) : Math.min(d, 10); }
 function washNote(){ return wearDays() >= tripDays() ? '' : s.trip.laundry ? 'Wash every 3 days' : 'Over 10 days, plan one wash'; }
 const withWash = base => washNote() ? base + ' · ' + washNote() : base;
+/* the − and + buttons close on their own 3 seconds after the last tap */
+let qtyTimer = 0;
+function qtyAutoClose(){ clearTimeout(qtyTimer); if (s.lopen) qtyTimer = setTimeout(() => { s.lopen = ''; render(); }, 3000); }
 /* quantity in a list row: "×4", "×2 packs", "7 days" */
 function qtyNum(q){ const m = /\d+/.exec(q || ''); return m ? Number(m[0]) : 1; }
 function qtySet(q, n){ return q && /\d+/.test(q) ? q.replace(/\d+/, n) : '×' + n; }
@@ -1447,8 +1451,8 @@ document.addEventListener('click', e => {
     case 'calClose': s.cal.open = false; break;
     case 'lcheck': { const x = s.list[val]; x.done = !x.done; if (x.done) fx.row = x.key; if (x.done && s.list.every(y => y.done)) fx.all = true; break; }
     case 'lqty': { const at = val.lastIndexOf('|'), x = s.list[Number(val.slice(0, at))]; if (!x) break;
-      x.qty = qtySet(x.qty, Math.max(1, Math.min(99, qtyNum(x.qty) + Number(val.slice(at + 1))))); x.qtyOwn = true; s.lopen = x.key; break; }
-    case 'lopen': s.lopen = s.lopen === val ? '' : val; break;
+      x.qty = qtySet(x.qty, Math.max(1, Math.min(99, qtyNum(x.qty) + Number(val.slice(at + 1))))); x.qtyOwn = true; s.lopen = x.key; qtyAutoClose(); break; }
+    case 'lopen': s.lopen = s.lopen === val ? '' : val; qtyAutoClose(); break;
     case 'laundry': s.trip.laundry = val === 'yes'; break;
     case 'lremove': { const x = s.list[val]; s.listRemoved.push(x.key); s.list.splice(Number(val), 1); toast(`Removed “${x.name}”`); break; }
     case 'lview': s.lview = val; s.boardX = 0; s.bsel = 0; break;
