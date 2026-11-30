@@ -639,6 +639,34 @@ button.lpacker:hover{box-shadow:0 0 0 2px var(--line)}
 .chip, .stepper button, .btn:not(.primary):not(.ghost){ box-shadow:0 0 0 1px var(--outline) }
 .chip:not([aria-pressed="true"]):not(.dashed):hover, .stepper button:not(:disabled):hover, .btn:not(.primary):not(.ghost):hover{ box-shadow:0 0 0 1px var(--outline) }
 .chip[aria-pressed="true"]{ box-shadow:none }
+
+/* quantity stepper in list rows */
+button.lqty{height:20px;padding:0 4px;margin:0 -4px;border-radius:6px;transition:background .15s,color .15s}
+button.lqty:hover{background:var(--tile);color:var(--ink)}
+.lrow.open button.lqty{margin:0}
+.lstep{display:inline-flex;align-items:center;gap:4px;height:20px}
+.lstep-b{display:none;width:20px;height:20px;border-radius:50%;place-items:center;color:var(--muted);box-shadow:0 0 0 1px var(--outline);transition:background .15s,color .15s}
+.lstep-b svg{width:12px;height:12px}
+.lstep-b:not(:disabled):hover{background:var(--tile);color:var(--ink)}
+.lstep-b:disabled{opacity:.4;cursor:default}
+.lrow.open .lstep-b{display:grid}
+.lrow.open .lx{opacity:1}
+.lrow.done .lstep-b{display:none}
+@media (hover:none){ .lstep{gap:8px} .lstep-b{width:28px;height:28px;margin:-4px 0} .lstep-b svg{width:16px;height:16px} }
+
+/* start from a past trip */
+.starts{display:flex;flex-direction:column;gap:24px}
+.past{display:flex;flex-direction:column;gap:8px}
+.past-item{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px 12px 12px;border-radius:var(--r-tile);background:var(--tile);text-align:left;transition:background .15s}
+.past-item:hover{background:var(--tile-2)}
+.past-ic{width:40px;height:40px;border-radius:12px;flex:none;display:grid;place-items:center;background:var(--surface);color:var(--ink)}
+.past-t{flex:1;min-width:0}
+.past-t b{display:block;font-size:16px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.past-t small{display:block;font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.past-go{color:var(--faint);display:grid;transition:color .15s}
+.past-item:hover .past-go{color:var(--ink)}
+.starts-or{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--muted)}
+.starts-or::before,.starts-or::after{content:"";flex:1;height:1px;background:var(--line)}
 </style>
 </head>
 <body>
@@ -689,8 +717,8 @@ function newKid(name='', stage='', gender=''){ return {id:uid++, name, stage, ge
 const initial = () => ({
   step:0, adults:0, people:[],
   kids:[], active:0,
-  trip:{to:'', from:'', till:'', transport:[], type:[], forget:[], custom:{transport:[], type:[], forget:[]}},
-  packer:'mom', invite:true, list:null, listRemoved:[], lview:'person', lfilter:null, lsel:'', editing:'', ladding:'', leave:[], cal:{open:false, edit:'from', y:0, m:0}
+  trip:{to:'', from:'', till:'', transport:[], type:[], forget:[], laundry:false, custom:{transport:[], type:[], forget:[]}},
+  packer:'mom', invite:true, list:null, listRemoved:[], lview:'person', lfilter:null, lsel:'', lopen:'', editing:'', ladding:'', leave:[], cal:{open:false, edit:'from', y:0, m:0}
 });
 let s = initial();
 
@@ -700,6 +728,13 @@ function tripDays(){
   const d = Math.round((b - a) / 864e5) + 1;
   return isFinite(d) && d > 0 ? Math.min(d, 60) : 7;
 }
+/* clothes are counted by the days you wear them before the next wash */
+function wearDays(){ const d = tripDays(); return s.trip.laundry ? Math.min(d, 3) : Math.min(d, 10); }
+function washNote(){ return wearDays() >= tripDays() ? '' : s.trip.laundry ? 'Wash every 3 days' : 'Over 10 days, plan one wash'; }
+const withWash = base => washNote() ? base + ' · ' + washNote() : base;
+/* quantity in a list row: "×4", "×2 packs", "7 days" */
+function qtyNum(q){ const m = /\d+/.exec(q || ''); return m ? Number(m[0]) : 1; }
+function qtySet(q, n){ return q && /\d+/.test(q) ? q.replace(/\d+/, n) : '×' + n; }
 function kidName(k){ return k.name.trim() || 'your child'; }
 /* ---------- what each age needs ----------
    i: 0 = 0–6 months, 1 = 6–12 months, 2 = 1–2 years, 3 = 3–5 years, 4 = 6–9 years, 5 = 10+ years */
@@ -807,9 +842,10 @@ function kidItems(k){
 
   /* clothes */
   const perDay = [3,2,2,1.5,1,1][i];
-  add(i <= 1 ? 'Bodysuits and outfits' : 'Outfits', '×' + Math.min(Math.ceil(d * perDay) + 1, 14), 'clothes', perDay >= 2 ? `${perDay} a day, babies get messy, plus spare` : perDay > 1 ? 'Kids get messy, plus spare' : 'One a day plus spare');
-  add('Pyjamas', '×' + (Math.ceil(d / 3) + 1), 'clothes');
-  add('Socks', '×' + Math.min(d + 1, 8), 'clothes');
+  const w = wearDays();
+  add(i <= 1 ? 'Bodysuits and outfits' : 'Outfits', '×' + (Math.ceil(w * perDay) + 1), 'clothes', withWash(perDay >= 2 ? `${perDay} a day, babies get messy, plus spare` : perDay > 1 ? 'Kids get messy, plus spare' : 'One a day plus spare'));
+  add('Pyjamas', '×' + (Math.ceil(w / 3) + 1), 'clothes');
+  add('Socks', '×' + (w + 1), 'clothes', withWash('One a day plus spare'));
   if (i <= 1) add('Baby hat', '×1', 'clothes');
   if (i >= 2) add('Comfortable shoes', '×1', 'clothes');
 
@@ -896,6 +932,61 @@ function saveName(key, v){
   if (key[0] === 'k' && s.kids[i]) s.kids[i].name = t;
   s.editing = ''; render();
 }
+/* ---------- start from a past trip or a quick start ---------- */
+const isoDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function tripTitle(st){ return st.trip && st.trip.to ? st.trip.to.split(',')[0] : 'Trip without a place'; }
+function tripMeta(st){
+  const a = st.adults || 0, kids = (st.kids || []).map((k, j) => (k.name || '').trim() || 'Child ' + (j + 1));
+  const who = [a ? `${a} ${a === 1 ? 'adult' : 'adults'}` : '', kids.join(', ')].filter(Boolean).join(' · ');
+  const when = st.trip && st.trip.from ? fmtDate(st.trip.from) : '';
+  return [when, who].filter(Boolean).join(' · ');
+}
+function fromPast(id){
+  const p = pastTrips().find(x => x.id === id); if (!p) return;
+  const o = hydrate(p.s), n = initial();
+  Object.assign(n, {adults:o.adults, people:o.people, kids:o.kids, packer:o.packer, invite:o.invite, listRemoved:o.listRemoved || []});
+  Object.assign(n.trip, {transport:o.trip.transport, type:o.trip.type, forget:o.trip.forget, laundry:o.trip.laundry, custom:o.trip.custom});
+  /* things you added yourself come along, unticked */
+  n.list = (o.list || []).filter(x => x.custom).map(x => Object.assign({}, x, {done:false}));
+  n.step = 2;
+  s = n;
+  toast(`Family and your own things are in. Now pick the place and dates.`);
+}
+const PRESETS = [
+  {id:'country', label:'Weekend in the countryside', icon:'home_3'},
+  {id:'beach', label:'Beach with a baby', icon:'sun'},
+  {id:'flight', label:'First flight with a baby', icon:'airplane'}
+];
+function applyPreset(id){
+  const n = initial();
+  n.adults = 2; n.people = [newAdult(), newAdult()];
+  if (id === 'country'){
+    n.kids = [newKid('', '3-5', '')];
+    n.trip.transport = ['car'];
+    n.trip.custom.type = [{t:'Countryside', on:true}];
+    const d = new Date(); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7));
+    n.trip.from = isoDay(d); d.setDate(d.getDate() + 1); n.trip.till = isoDay(d);
+  }
+  if (id === 'beach'){ n.kids = [newKid('', '6-12m', '')]; n.trip.transport = ['plane']; n.trip.type = ['beach']; }
+  if (id === 'flight'){ n.kids = [newKid('', '0-6m', '')]; n.trip.transport = ['plane']; }
+  s = n;
+  toast(`Started from “${PRESETS.find(x => x.id === id).label}”. Change anything you like.`);
+}
+function starts(){
+  if (s.adults || s.kids.length) return '';
+  const past = pastTrips().slice(0, 3);
+  if (!past.length) return '';
+  return `<div class="starts">
+    <div class="block"><span class="label">Fill in from a past trip <span class="hint">· we copy the family and your own things, you pick the place and dates</span></span>
+      <div class="past">${past.map(p => `<button type="button" class="past-item" data-act="fromPast" data-val="${esc(p.id)}">
+        <span class="past-ic">${ic('suitcase','sm')}</span>
+        <span class="past-t"><b>${esc(tripTitle(p.s))}</b><small>${esc(tripMeta(p.s))}</small></span>
+        <span class="past-go">${ic('arrow_right','sm')}</span></button>`).join('')}</div></div>
+    <div class="block"><span class="label">Or a quick start</span>
+      <div class="chips">${PRESETS.map(p => chip('preset', p.id, p.label, false, '', p.icon)).join('')}</div></div>
+    <div class="starts-or">or fill in from scratch</div>
+  </div>`;
+}
 function stepOne(){
   const kids = s.kids.map((k, n) => `
     <div class="kid">
@@ -942,7 +1033,7 @@ function stepOne(){
         <button type="button" data-act="${act}" data-val="1" aria-label="More ${title.toLowerCase()}" ${val >= max ? 'disabled' : ''}>${ic('plus','sm')}</button>
       </div>
     </div>`;
-  return `
+  return `${starts()}
     <div class="counter">
       ${crow('adults', 'Adults', '18 and over', s.adults, 0, 6)}
       ${crow('kids', 'Kids', 'Under 18', s.kids.length, 0, 5)}
@@ -1005,7 +1096,9 @@ function stepThree(){
     <div class="block"><span class="label">How you get there <span class="hint">· choose all that apply</span></span>
       <div class="chips">${chip('transport','plane','Plane',t.transport.includes('plane'),'','airplane')}${chip('transport','car','Car',t.transport.includes('car'),'','car')}${chip('transport','train','Train',t.transport.includes('train'),'','train')}${ownChips('trip.transport')}</div></div>
     <div class="block"><span class="label">Kind of trip <span class="hint">· choose all that apply</span></span>
-      <div class="chips">${chip('type','city','City',t.type.includes('city'),'','building_2')}${chip('type','beach','Beach',t.type.includes('beach'),'','sun')}${chip('type','mountains','Mountains',t.type.includes('mountains'),'','mountain')}${ownChips('trip.type')}</div></div>`;
+      <div class="chips">${chip('type','city','City',t.type.includes('city'),'','building_2')}${chip('type','beach','Beach',t.type.includes('beach'),'','sun')}${chip('type','mountains','Mountains',t.type.includes('mountains'),'','mountain')}${ownChips('trip.type')}</div></div>
+    <div class="block"><span class="label">Washing clothes <span class="hint">· we pack fewer clothes if you can wash</span></span>
+      <div class="chips">${chip('laundry','no','No washing',!t.laundry)}${chip('laundry','yes','We can wash there',!!t.laundry)}</div></div>`;
 }
 
 /* step 4: review everything before creating the list */
@@ -1059,6 +1152,7 @@ function stepFour(){
         <dt>${ic('calendar','sm')}Dates</dt><dd>${dates || notSet}</dd>
         <dt>${ic('airplane','sm')}Getting there</dt><dd>${transport ? esc(transport) : notSet}</dd>
         <dt>${ic('suitcase','sm')}Kind of trip</dt><dd>${types ? esc(types) : notSet}</dd>
+        <dt>${ic('t_shirt','sm')}Washing</dt><dd>${t.laundry ? 'We can wash there' : 'No washing'}</dd>
       </dl>
     </section>`;
 }
@@ -1111,7 +1205,8 @@ function buildList(){
     const key = owner + '|' + name;
     if (out.some(x => x.key === key) || s.listRemoved.includes(key)) return;
     const old = prev.get(key);
-    out.push({key, owner, name, qty, cat, why, custom, done: old ? old.done : false, packer: old ? old.packer : (owner[0] === 'a' ? Number(owner.slice(1)) : 0)});
+    const own = !!(old && old.qtyOwn);
+    out.push({key, owner, name, qty: own ? old.qty : qty, qtyOwn: own, cat, why, custom, done: old ? old.done : false, packer: old ? old.packer : (owner[0] === 'a' ? Number(owner.slice(1)) : 0)});
   };
   t.forget.forEach(v => add('forget', FORGET.find(f => f[0] === v)[1], '', 'other', 'You said you always forget this'));
   onOwn(t.custom.forget).forEach(v => add('forget', v, '', 'other', 'You said you always forget this'));
@@ -1125,11 +1220,12 @@ function buildList(){
   add('shared', 'Power bank', '×1', 'tech', 'Long days out');
   s.people.forEach((p, n) => {
     const o = 'a' + n, g = p.g;
-    add(o, 'T-shirts', '×' + Math.min(d, 7), 'clothes', d > 7 ? 'A week’s worth, plan one wash' : 'One a day');
-    add(o, 'Trousers or shorts', '×' + Math.max(2, Math.ceil(d / 3)), 'clothes');
-    add(o, 'Underwear', '×' + Math.min(d + 1, 8), 'clothes', 'One a day plus spare');
-    add(o, 'Socks', '×' + Math.min(d + 1, 8), 'clothes');
-    add(o, 'Pyjamas', '×1', 'clothes');
+    const w = wearDays();
+    add(o, 'T-shirts', '×' + (w + 1), 'clothes', withWash('One a day plus spare'));
+    add(o, 'Trousers or shorts', '×' + Math.max(2, Math.ceil(w / 3)), 'clothes');
+    add(o, 'Underwear', '×' + (w + 1), 'clothes', withWash('One a day plus spare'));
+    add(o, 'Socks', '×' + (w + 1), 'clothes');
+    add(o, 'Pyjamas', '×' + (w > 5 ? 2 : 1), 'clothes');
     add(o, 'Comfortable shoes', '×1', 'clothes');
     add(o, 'Light jacket', '×1', 'clothes', 'For cool evenings');
     add(o, 'Toothbrush', '×1', 'toilet'); add(o, 'Toothpaste', '×1', 'toilet'); add(o, 'Deodorant', '×1', 'toilet');
@@ -1155,9 +1251,15 @@ function lrow(x, view){
   const who = view === 'cat' && x.owner !== 'forget' ? ownerName(x.owner) : '';
   const isKid = x.owner[0] === 'k';
   const whyHtml = [who ? (isKid ? `<span class="kidtag">${esc(who)}</span>` : esc(who)) : '', x.why ? esc(x.why) : ''].filter(Boolean).join(' · ');
-  return `<div class="lrow ${x.done ? 'done' : ''} ${isKid ? 'kidrow' : ''} ${x.key === fx.row ? 'just' : ''}">
+  const n = qtyNum(x.qty);
+  const qty = x.qty ? `<span class="lstep">
+      <button type="button" class="lstep-b" data-act="lqty" data-val="${i}|-1" aria-label="One less ${esc(x.name)}" ${n <= 1 ? 'disabled' : ''}>${ic('subtract','sm')}</button>
+      <button type="button" class="lqty" data-act="lopen" data-val="${esc(x.key)}" aria-expanded="${s.lopen === x.key}" aria-label="Change how many: ${esc(x.name)}, ${esc(x.qty)}">${esc(x.qty)}</button>
+      <button type="button" class="lstep-b" data-act="lqty" data-val="${i}|1" aria-label="One more ${esc(x.name)}" ${n >= 99 ? 'disabled' : ''}>${ic('plus','sm')}</button>
+    </span>` : '';
+  return `<div class="lrow ${x.done ? 'done' : ''} ${isKid ? 'kidrow' : ''} ${x.key === fx.row ? 'just' : ''} ${s.lopen === x.key ? 'open' : ''}">
     <button type="button" class="lcheck" data-act="lcheck" data-val="${i}" aria-pressed="${x.done}" aria-label="Packed: ${esc(x.name)}">${ic('check','sm')}</button>
-    <div class="lname"><span class="ln">${esc(x.name)}</span>${x.qty ? `<span class="lqty">${esc(x.qty)}</span>` : ''}${whyHtml ? `<small>${whyHtml}</small>` : ''}</div>
+    <div class="lname"><span class="ln">${esc(x.name)}</span>${qty}${whyHtml ? `<small>${whyHtml}</small>` : ''}</div>
     <button type="button" class="lx" data-act="lremove" data-val="${i}" aria-label="Remove ${esc(x.name)}">${ic('close','sm')}</button>
   </div>`;
 }
@@ -1311,6 +1413,8 @@ document.addEventListener('click', e => {
     case 'needTgl': { const [n, id] = val.split('|'); const p = s.people[n], at = p.needs.indexOf(id);
       if (at >= 0) p.needs.splice(at, 1); else { p.needs.push(id); if (!p.items[id]) p.items[id] = NEEDS.find(x => x.id === id).items.map(t => ({t, on:true})); }
       break; }
+    case 'fromPast': fromPast(val); break;
+    case 'preset': applyPreset(val); break;
     case 'removeKid': s.kids.splice(Number(val), 1); s.active = 0; break;
     case 'stage': { const [n, st] = val.split('|'); const kid = s.kids[n]; kid.stage = st; kid.needs = defaultNeeds(st); break; }
     case 'gender': { const [n, g] = val.split('|'); s.kids[n].gender = g; break; }
@@ -1342,6 +1446,10 @@ document.addEventListener('click', e => {
     case 'calClear': s.trip.from = ''; s.trip.till = ''; s.cal.edit = 'from'; break;
     case 'calClose': s.cal.open = false; break;
     case 'lcheck': { const x = s.list[val]; x.done = !x.done; if (x.done) fx.row = x.key; if (x.done && s.list.every(y => y.done)) fx.all = true; break; }
+    case 'lqty': { const at = val.lastIndexOf('|'), x = s.list[Number(val.slice(0, at))]; if (!x) break;
+      x.qty = qtySet(x.qty, Math.max(1, Math.min(99, qtyNum(x.qty) + Number(val.slice(at + 1))))); x.qtyOwn = true; s.lopen = x.key; break; }
+    case 'lopen': s.lopen = s.lopen === val ? '' : val; break;
+    case 'laundry': s.trip.laundry = val === 'yes'; break;
     case 'lremove': { const x = s.list[val]; s.listRemoved.push(x.key); s.list.splice(Number(val), 1); toast(`Removed “${x.name}”`); break; }
     case 'lview': s.lview = val; s.boardX = 0; s.bsel = 0; break;
     case 'bjump': s.bsel = Number(val); markJump(); boardGo(s.bsel); return;
@@ -1370,7 +1478,7 @@ function addListItem(key, v){
     const [kind, id, c2] = key.split(':');
     const owner = kind === 'o' || kind === 'oc' ? id : 'shared', cat = kind === 'c' ? id : kind === 'oc' ? c2 : 'other';
     const k = owner + '|' + t;
-    if (!s.list.some(x => x.key === k)) s.list.push({key:k, owner, name:t, qty:'', cat, why:'You added this', custom:true, done:false, packer: owner[0] === 'a' ? Number(owner.slice(1)) : 0});
+    if (!s.list.some(x => x.key === k)) s.list.push({key:k, owner, name:t, qty:'×1', cat, why:'You added this', custom:true, done:false, packer: owner[0] === 'a' ? Number(owner.slice(1)) : 0});
     s.listRemoved = s.listRemoved.filter(r => r !== k);
   }
   s.ladding = ''; render();
@@ -1581,7 +1689,7 @@ function sfx(name){
     if (name === 'done') { [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.09, 0.42, 0.055)); }
   }).catch(() => {});
 }
-const TICK_ACTS = ['one','many','agender','gender','stage','transport','type','forget','needTgl','tglOwn','noneSleep','lleave','adults','kids','lview','bjump'];
+const TICK_ACTS = ['laundry','lqty','one','many','agender','gender','stage','transport','type','forget','needTgl','tglOwn','noneSleep','lleave','adults','kids','lview','bjump'];
 function sfxFor(act, val){
   if (TICK_ACTS.includes(act)) return sfx('tick');
   if (act === 'next') return sfx(s.step === 3 ? 'create' : 'next');
@@ -1610,11 +1718,21 @@ paintSound();
 const SAVE_KEY = 'zbory-list-v1';
 function persist(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (err) {} }
 function clearSaved(){ try { localStorage.removeItem(SAVE_KEY); } catch (err) {} }
-(function restore(){
+/* past trips: every created list is kept on this device, newest first */
+const TRIPS_KEY = 'zbory-trips-v1';
+function pastTrips(){ try { const a = JSON.parse(localStorage.getItem(TRIPS_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (err) { return []; } }
+function rememberTrip(){
+  if (s.step !== 4 || !s.list) return;
+  if (!s.tripId) s.tripId = 't' + Date.now().toString(36);
   try {
-    const raw = localStorage.getItem(SAVE_KEY); if (!raw) return;
-    const saved = JSON.parse(raw);
-    s = Object.assign(initial(), saved, {cal:{open:false, edit:'from', y:0, m:0}, addingOwn:'', ladding:''});
+    const all = pastTrips().filter(x => x.id !== s.tripId);
+    all.unshift({id:s.tripId, at:Date.now(), s:JSON.parse(JSON.stringify(s))});
+    localStorage.setItem(TRIPS_KEY, JSON.stringify(all.slice(0, 10)));
+  } catch (err) {}
+}
+/* fill in fields that older saves miss */
+function hydrate(saved){
+  const s = Object.assign(initial(), saved, {cal:{open:false, edit:'from', y:0, m:0}, addingOwn:'', ladding:''});
     /* lists saved by an older version miss newer fields: fill them in */
     s.people = (s.people || []).map(p => Object.assign(newAdult(), p, {open:false}));
     s.kids = (s.kids || []).map(k => Object.assign(newKid(k.name || '', k.stage || '', k.gender || ''), k, {removed:k.removed || [], needs:Object.assign(defaultNeeds(k.stage || '1-2'), k.needs || {})}));
@@ -1622,7 +1740,14 @@ function clearSaved(){ try { localStorage.removeItem(SAVE_KEY); } catch (err) {}
     s.trip = Object.assign(initial().trip, s.trip || {});
     s.trip.custom = Object.assign({transport:[], type:[], forget:[]}, s.trip.custom || {});
     ['transport', 'type', 'forget'].forEach(k => { if (!Array.isArray(s.trip[k])) s.trip[k] = s.trip[k] ? [s.trip[k]] : []; });
-    uid = Math.max(1, ...s.kids.map(k => k.id + 1));
+    uid = Math.max(uid, ...s.kids.map(k => k.id + 1));
+  return s;
+}
+(function restore(){
+  try {
+    const raw = localStorage.getItem(SAVE_KEY); if (!raw) return;
+    s = hydrate(JSON.parse(raw));
+    rememberTrip();
   } catch (err) {}
 })();
 const _render = render;
@@ -1632,6 +1757,7 @@ render = function(){
   _render();
   /* every new step opens at its top */
   if (entered && !first) window.scrollTo({top:0, left:0, behavior:'instant'});
+  rememberTrip();
   const card = document.getElementById('card');
   if (entered){ card.classList.remove('enter'); void card.offsetWidth; card.classList.add('enter'); clearTimeout(render.t); render.t = setTimeout(() => card.classList.remove('enter'), 900); }
   fx.row = ''; fx.all = false; fx.open = -1; fx.cal = false;
