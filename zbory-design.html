@@ -678,6 +678,35 @@ button.lqty:hover{background:var(--tile);color:var(--ink)}
 .tip:hover .tip-box,.tip-btn:focus + .tip-box{opacity:1;transform:translate(-50%,0)}
 
 .past-ic{background:#EEEAFD;color:#6A4FD8}
+
+/* section label with sub line */
+.label-stack{display:flex;flex-direction:column;gap:4px}
+.label-stack .sub{font-size:14px;color:var(--faint)}
+/* gender picker */
+.gsel{position:relative;display:inline-flex}
+.gbtn{width:32px;padding:0;justify-content:center;color:var(--muted)}
+.gbtn.on{color:var(--ink)}
+.gsel.open .gbtn{box-shadow:0 0 0 2px var(--ink)}
+.gmenu{position:absolute;top:calc(100% + 8px);left:0;z-index:20;min-width:160px;display:flex;flex-direction:column;padding:8px;border-radius:16px;background:var(--surface);box-shadow:0 0 0 1px var(--line),0 12px 32px rgba(20,20,40,.12)}
+.gmenu-t{font-size:12px;color:var(--faint);padding:4px 8px 8px}
+.gmenu button{display:flex;align-items:center;gap:8px;height:40px;padding:0 8px;border-radius:12px;font-size:14px;font-weight:500;text-align:left}
+.gmenu button span{flex:1}
+.gmenu button:hover{background:var(--tile)}
+.gmenu button.on{color:var(--ink)}
+/* adult row on narrow screens */
+.person-top{align-items:center}
+.person-top .pname{flex:1 1 160px}
+@media (max-width:480px){ .person-top .person-ctrl{width:100%;padding-left:60px} }
+.nights b{white-space:nowrap;flex:none}
+/* review: details sit under the person, same columns as the trip block */
+.rv-item > .rv-lines{grid-column:2 / 3;margin-top:-4px}
+@media (max-width:480px){
+  .rv-item > .rv-lines{grid-column:1 / -1;margin-top:4px}
+  .rv-list .rv-lines,.rv-lines,.rv-trip,.rv-forget{grid-template-columns:136px minmax(0,1fr);gap:8px 16px}
+  .rv-forget{padding-left:0}
+  .rv-forget dt svg{position:static}
+  .rv-lines dt,.rv-lines dd{align-self:start}
+}
 </style>
 </head>
 <body>
@@ -729,7 +758,7 @@ const initial = () => ({
   step:0, adults:0, people:[],
   kids:[], active:0,
   trip:{to:'', from:'', till:'', transport:[], type:[], forget:[], laundry:false, custom:{transport:[], type:[], forget:[]}},
-  packer:'mom', invite:true, list:null, listRemoved:[], lview:'person', lfilter:null, lsel:'', lopen:'', editing:'', ladding:'', leave:[], cal:{open:false, edit:'from', y:0, m:0}
+  packer:'mom', invite:true, list:null, listRemoved:[], lview:'person', lfilter:null, lsel:'', lopen:'', gopen:'', editing:'', ladding:'', leave:[], cal:{open:false, edit:'from', y:0, m:0}
 });
 let s = initial();
 
@@ -936,6 +965,14 @@ const chip = (act, val, label, on, extra='', icon='') =>
 
 const STEP_TITLES = ['Who is travelling?', '', 'Where are you going?', 'Everything look right?'];
 
+const GENDERS = [['woman','Woman','female'],['man','Man','male']];
+function gsel(p, n){
+  const on = GENDERS.find(g => g[0] === p.g), open = s.gopen === String(n);
+  return `<span class="gsel ${open ? 'open' : ''}">
+    <button type="button" class="chip xs gbtn ${on ? 'on' : ''}" data-act="gopen" data-val="${n}" aria-haspopup="menu" aria-expanded="${open}" aria-label="Gender: ${on ? on[1] : 'not set'}">${ic(on ? on[2] : 'user_1','sm')}</button>
+    ${open ? `<span class="gmenu" role="menu"><span class="gmenu-t">Gender</span>${GENDERS.map(([v,l,i]) => `<button type="button" role="menuitemradio" aria-checked="${p.g === v}" class="${p.g === v ? 'on' : ''}" data-act="agender" data-val="${n}|${v}">${ic(i,'sm')}<span>${l}</span>${p.g === v ? ic('check','sm') : ''}</button>`).join('')}</span>` : ''}
+  </span>`;
+}
 function nameField(key, label, value, fallback){
   if (s.editing === key) return `<input class="nm-input" id="nm-input" data-nm="${key}" value="${esc(value || '')}" placeholder="${esc(fallback)}" autocomplete="off" aria-label="Name">`;
   return `<button type="button" class="nm" data-act="nmEdit" data-val="${key}" data-tip="Edit name" aria-label="Edit name: ${esc(label)}">${esc(label)}</button>`;
@@ -1026,7 +1063,7 @@ function stepOne(){
       <div class="person-top">
         <span class="pname"><span class="av sm">${ic('user_1','sm')}</span><span class="nm-wrap">${nameField('a' + n, adultName(n), p.name || '', n === 0 ? 'You' : 'Adult ' + (n + 1))}${picked.length && !p.open ? `<small>${esc(picked.join(', '))}</small>` : ''}</span></span>
         <span class="person-ctrl">
-          ${p.open ? '' : `<span class="chips">${[['woman','Woman'],['man','Man']].map(([v,l]) => chip('agender', n + '|' + v, l, p.g === v, 'xs')).join('')}</span>`}
+          ${p.open ? '' : gsel(p, n)}
           <button type="button" class="chip xs ${p.open ? '' : 'dashed'}" data-act="needsOpen" data-val="${n}" aria-expanded="${p.open}">${p.open ? 'Done' : `${ic('plus','sm')}Special needs`}</button>
         </span>
       </div>
@@ -1053,11 +1090,11 @@ function stepOne(){
       ${crow('kids', 'Kids', 'Under 18', s.kids.length, 0, 5)}
     </div>
     ${s.adults ? `<div class="block">
-      <span class="label">Adults <span class="hint">· optional: clothes, toiletries and special needs</span></span>
+      <div class="label-stack"><span class="label">Adults <span class="hint">(optional)</span></span><span class="sub">Clothes, toiletries and special needs</span></div>
       <div class="people">${people}</div>
     </div>` : ''}
     ${s.kids.length ? `<div class="block">
-      <span class="label">Kids <span class="hint">· age decides most of the list</span></span>
+      <div class="label-stack"><span class="label">Kids</span><span class="sub">Age decides most of the list</span></div>
       ${kids}
     </div>` : ''}
     ${s.adults ? `<div class="forget">
@@ -1107,11 +1144,11 @@ function stepThree(){
       </div>
       <span class="nights"><span class="wx">${ic('sun_cloudy','sm')}</span>${t.from && t.till ? `<b>${d} days</b>We use the weather forecast for these dates` : 'Pick dates and we use the weather forecast for them'}</span>
     </div>
-    <div class="block"><span class="label">How you get there <span class="hint">· choose all that apply</span></span>
+    <div class="block"><div class="label-stack"><span class="label">How you get there</span><span class="sub">Choose all that apply</span></div>
       <div class="chips">${chip('transport','plane','Plane',t.transport.includes('plane'),'','airplane')}${chip('transport','car','Car',t.transport.includes('car'),'','car')}${chip('transport','train','Train',t.transport.includes('train'),'','train')}${ownChips('trip.transport')}</div></div>
-    <div class="block"><span class="label">Kind of trip <span class="hint">· choose all that apply</span></span>
+    <div class="block"><div class="label-stack"><span class="label">Kind of trip</span><span class="sub">Choose all that apply</span></div>
       <div class="chips">${chip('type','city','City',t.type.includes('city'),'','building_2')}${chip('type','beach','Beach',t.type.includes('beach'),'','sun')}${chip('type','mountains','Mountains',t.type.includes('mountains'),'','mountain')}${ownChips('trip.type')}</div></div>
-    <div class="block"><span class="label">Washing clothes <span class="hint">· we pack fewer clothes if you can wash</span></span>
+    <div class="block"><div class="label-stack"><span class="label">Washing clothes</span><span class="sub">We pack fewer clothes if you can wash</span></div>
       <div class="chips">${chip('laundry','no','No washing',!t.laundry)}${chip('laundry','yes','We can wash there',!!t.laundry)}</div></div>`;
 }
 
@@ -1135,8 +1172,7 @@ function stepFour(){
     return `<div class="rv-item adult-${n}"><span class="av">${ic('user_1')}</span><div>
       <div class="rv-name">${esc(adultName(n))}</div>
       <div class="rv-meta">${{woman:'Woman', man:'Man'}[p.g] || 'Not set'}</div>
-      ${needs.length || other.length ? `<dl class="rv-lines">${lines([['Special needs', needs.join(' · ')], ['Something else', other.join(', ')]])}</dl>` : ''}
-    </div></div>`;
+    </div>${needs.length || other.length ? `<dl class="rv-lines">${lines([['Special needs', needs.join(' · ')], ['Something else', other.join(', ')]])}</dl>` : ''}</div>`;
   }).join('');
   const kids = s.kids.map((k, j) => {
     const i = idx(k.stage), n = k.needs, c = n.custom || {};
@@ -1145,8 +1181,7 @@ function stepFour(){
     return `<div class="rv-item"><span class="av kid-av">${ic('baby')}</span><div>
       <div class="rv-name">${esc(kidName(k)).replace(/^your child$/, 'Child ' + (j + 1))}</div>
       <div class="rv-meta">${STAGES[i].label}${k.gender && k.gender !== 'any' ? ' · ' + {girl:'Girl', boy:'Boy'}[k.gender] : ''}</div>
-      <dl class="rv-lines">${lines(rows.concat([['Removed', k.removed.join(', ')]]))}</dl>
-    </div><button type="button" class="rv-edit" data-act="goto" data-val="0">Edit</button></div>`;
+    </div><button type="button" class="rv-edit" data-act="goto" data-val="0">Edit</button><dl class="rv-lines">${lines(rows.concat([['Removed', k.removed.join(', ')]]))}</dl></div>`;
   }).join('');
   const dates = t.from && t.till ? `${fmtDate(t.from)} – ${fmtDate(t.till)} · ${tripDays()} days` : '';
   const transport = t.transport.map(x => L.transport[x]).concat(onOwn(t.custom.transport)).join(', ');
@@ -1414,6 +1449,7 @@ function render(){
 
 /* ---------- events ---------- */
 document.addEventListener('click', e => {
+  if (s.gopen !== '' && s.gopen !== undefined && !e.target.closest('.gsel')){ s.gopen = ''; render(); if (!e.target.closest('[data-act]')) return; }
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act, val = b.dataset.val;
   const k = s.kids[s.active];
@@ -1422,7 +1458,8 @@ document.addEventListener('click', e => {
     case 'adults': s.adults = Math.min(6, Math.max(0, s.adults + Number(val))); while (s.people.length < s.adults) s.people.push(newAdult()); s.people.length = s.adults; if (s.adults < 2) s.packer = 'mom'; break;
     case 'kids': if (Number(val) > 0 && s.kids.length < 5) s.kids.push(newKid('', '', '')); else if (Number(val) < 0 && s.kids.length > 0) s.kids.pop(); s.active = 0; break;
     case 'nmEdit': s.editing = val; render(); { const el = document.getElementById('nm-input'); if (el){ el.focus(); el.select(); } } return;
-    case 'agender': { const [n, g] = val.split('|'); s.people[n].g = s.people[n].g === g ? '' : g; break; }
+    case 'agender': { const [n, g] = val.split('|'); s.people[n].g = s.people[n].g === g ? '' : g; s.gopen = ''; break; }
+    case 'gopen': s.gopen = s.gopen === val ? '' : val; break;
     case 'needsOpen': { const p = s.people[val]; p.open = !p.open; if (p.open) fx.open = Number(val); s.addingOwn = ''; break; }
     case 'needTgl': { const [n, id] = val.split('|'); const p = s.people[n], at = p.needs.indexOf(id);
       if (at >= 0) p.needs.splice(at, 1); else { p.needs.push(id); if (!p.items[id]) p.items[id] = NEEDS.find(x => x.id === id).items.map(t => ({t, on:true})); }
